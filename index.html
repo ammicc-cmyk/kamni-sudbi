@@ -314,6 +314,43 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
 .ledger-advice{flex-basis:100%;font-size:.82rem;color:var(--ink-dim);line-height:1.5;margin-top:-.35rem;}
 
 .restart-wrap{margin-top:.25rem;}
+
+/* ---------- jewelry sizes ---------- */
+.size-list{display:flex;flex-direction:column;gap:.7rem;}
+.size-list:empty{display:none;}
+.size-row{
+  display:flex;align-items:center;justify-content:space-between;gap:.75rem;
+  border:1px solid var(--line);border-radius:.75rem;
+  padding:.6rem .6rem .6rem .9rem;background:var(--surface);
+}
+.size-row span{font-size:.9rem;font-weight:600;}
+.field .size-row label{font-size:.9rem;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);}
+.size-row select{
+  appearance:none;-webkit-appearance:none;
+  background:var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c9a24c' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right .7rem center;
+  color:var(--ink);border:1px solid var(--line);border-radius:.6rem;
+  font-family:var(--sans);font-size:.9rem;padding:.5rem 2rem .5rem .7rem;
+  max-width:60%;color-scheme:dark;
+}
+.size-row select:focus{outline:none;border-color:var(--gold);}
+.size-row.missing select{border-color:var(--danger);}
+
+/* ---------- calculation breakdown ---------- */
+.calc{
+  margin-top:1rem;font-family:var(--mono);font-size:.8rem;line-height:1.6;
+  color:var(--ink-dim);border-top:1px dashed var(--line);padding-top:.85rem;
+  overflow-wrap:anywhere;
+}
+.calc b{color:var(--gold-bright);font-weight:600;}
+
+/* ---------- request to specialist ---------- */
+.request-card{
+  border:1px solid var(--line);border-radius:1.25rem;padding:1.4rem 1.5rem;
+  background:var(--surface);display:flex;flex-direction:column;gap:1rem;
+}
+.request-card ul{margin:0;padding-left:1.1rem;color:var(--ink-dim);font-size:.88rem;line-height:1.6;}
+.request-card .btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none;}
+.request-sent{font-size:.85rem;color:var(--gold-bright);text-align:center;}
 </style>
 </head>
 <body>
@@ -326,7 +363,7 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
     <div class="cover-copy">
       <p class="eyebrow">Персональный подбор</p>
       <h1>Камни судьбы</h1>
-      <p>Дата рождения хранит число жизненного пути и знак зодиака — а вместе с ними подсказку, какие камни носить в браслете, колье, серьгах или кольце.</p>
+      <p>Дата рождения хранит главное число и знак зодиака — а вместе с ними подсказку, какие камни носить в браслете, колье, серьгах или кольце.</p>
     </div>
     <button class="btn btn-gold" id="btn-start" type="button">Подобрать камни</button>
   </section>
@@ -335,7 +372,7 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
     <div class="ticket-head">
       <p class="eyebrow">Билет подбора</p>
       <h2>Расскажите о себе</h2>
-      <p>Понадобится дата рождения — по ней считаем число жизненного пути и знак зодиака.</p>
+      <p>Понадобится дата рождения — по ней считаем главное число (сумма цифр даты) и знак зодиака.</p>
     </div>
     <form id="form" novalidate>
       <div class="field">
@@ -355,6 +392,12 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
         <label id="jewelry-label">Для какого украшения подбираем камень</label>
         <div class="chip-grid" role="group" aria-labelledby="jewelry-label" id="jewelry-grid"></div>
         <span class="hint">Ничего не выбрано — покажем рекомендации для всех украшений</span>
+        <div class="size-list" id="size-list"></div>
+      </div>
+      <div class="field">
+        <label for="in-contact">Телефон или Telegram для связи</label>
+        <input id="in-contact" name="contact" type="text" placeholder="+7 900 000-00-00 или @username" autocomplete="tel">
+        <span class="hint">Нужен, чтобы специалист мог связаться с вами по заявке</span>
       </div>
       <button class="btn btn-gold" type="submit">Узнать мои камни</button>
     </form>
@@ -368,12 +411,13 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
       <div class="gem-head">
         <div class="gem-facet" id="gem-facet"><span id="gem-number"></span></div>
         <div class="gem-head-text">
-          <p class="label">Число жизненного пути</p>
+          <p class="label">Главное число</p>
           <h3 id="gem-title"></h3>
         </div>
       </div>
       <p class="desc" id="gem-desc"></p>
       <div class="stone-list" id="gem-stones"></div>
+      <p class="calc" id="gem-calc"></p>
     </div>
 
     <div class="zodiac-card">
@@ -393,7 +437,16 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
       <div id="jewelry-ledger"></div>
     </div>
 
-    <a class="btn btn-gold" id="btn-order" href="#" style="text-align:center;text-decoration:none;display:block;">Заказать</a>
+    <div class="request-card">
+      <p class="ledger-title" style="margin:0;">Заявка специалисту</p>
+      <div id="request-missing" hidden>
+        <p class="hint" style="margin-bottom:.5rem;">Чтобы отправить заявку, заполните:</p>
+        <ul id="request-missing-list"></ul>
+      </div>
+      <button class="btn btn-ghost" id="btn-edit" type="button" hidden>Дополнить данные</button>
+      <button class="btn btn-gold" id="btn-order" type="button">Отправить заявку специалисту</button>
+      <p class="request-sent" id="request-sent" hidden>Открыли почту с готовой заявкой. Текст заявки также скопирован — его можно вставить в любой мессенджер.</p>
+    </div>
 
     <div class="restart-wrap">
       <button class="btn btn-ghost" id="btn-restart" type="button">Подобрать заново</button>
@@ -406,18 +459,26 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
 (function(){
   "use strict";
 
-  var MASTERS = [11,22,33];
+  /* Адрес специалиста, на который уходит заявка. Пусто — человек сам выберет адресата в почте. */
+  var SPECIALIST_EMAIL = "";
 
-  function sumDigits(n){
-    return String(n).split("").reduce(function(a,d){return a+Number(d);},0);
-  }
-  function reduceLifePath(n){
-    while(n>9 && MASTERS.indexOf(n)===-1){ n = sumDigits(n); }
-    return n;
-  }
-  function calcLifePath(dateStr){
-    var total = dateStr.replace(/-/g,"").split("").reduce(function(a,d){return a+Number(d);},0);
-    return reduceLifePath(total);
+  function digitsOf(n){ return String(n).split("").map(Number); }
+  function sum(arr){ return arr.reduce(function(a,d){return a+d;},0); }
+
+  /* Главное число: складываем все цифры даты рождения (ДД.ММ.ГГГГ),
+     затем складываем цифры результата, пока не останется одна цифра 1–9.
+     Возвращает число и запись шагов для показа на экране. */
+  function calcMainNumber(dateStr){
+    var p = dateStr.split("-");
+    var digits = (p[2]+p[1]+p[0]).split("").map(Number);
+    var n = sum(digits);
+    var steps = [digits.join("+")+" = "+n];
+    while(n>9){
+      var d = digitsOf(n);
+      n = sum(d);
+      steps.push(d.join("+")+" = "+n);
+    }
+    return {number:n, steps:steps};
   }
   var ZODIAC_RANGES = [
     {key:"aries", start:[3,21], end:[4,19]},
@@ -456,10 +517,7 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
     6:{title:"Хранитель очага", desc:"Число 6 отвечает за заботу и дом. Бирюза и розовый кварц укрепляют семейные узы.", stones:["Бирюза","Розовый кварц","Опал"], from:"#1f7a7a", to:"#d98fae"},
     7:{title:"Мистик", desc:"Число 7 тянется к тайному знанию. Лунный камень и аметист усиливают интуицию и ясность ума.", stones:["Лунный камень","Аметист","Хризолит"], from:"#6a6fae", to:"#b9a8d9"},
     8:{title:"Стратег", desc:"Число 8 связано с властью и достатком. Оникс и лазурит поддерживают уверенность в решениях.", stones:["Оникс","Лазурит","Гранат"], from:"#14141c", to:"#22407a"},
-    9:{title:"Мудрец", desc:"Число 9 — широта души и сострадание. Гелиотроп и рубин помогают отдавать, не теряя силы.", stones:["Гелиотроп","Рубин","Коралл"], from:"#4a1620", to:"#b1272f"},
-    11:{title:"Провидец", desc:"Мастер-число 11 — обострённая интуиция и духовный свет. Горный хрусталь усиливает ясновидение.", stones:["Горный хрусталь","Лунный камень","Аметист"], from:"#d7d3ea", to:"#f2eef8", light:true},
-    22:{title:"Зодчий", desc:"Мастер-число 22 умеет воплощать большие замыслы в явь. Изумруд и цитрин укрепляют цель и достаток.", stones:["Изумруд","Цитрин","Малахит"], from:"#1f6b3d", to:"#c9a930"},
-    33:{title:"Наставник", desc:"Мастер-число 33 — безусловная любовь и служение. Бриллиант и сапфир хранят чистоту намерений.", stones:["Бриллиант","Сапфир","Жемчуг"], from:"#e3e8ef", to:"#7f9bcd", light:true}
+    9:{title:"Мудрец", desc:"Число 9 — широта души и сострадание. Гелиотроп и рубин помогают отдавать, не теряя силы.", stones:["Гелиотроп","Рубин","Коралл"], from:"#4a1620", to:"#b1272f"}
   };
 
   var ZODIAC = {
@@ -490,6 +548,20 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
     {key:"ring", label:"Кольцо", advice:"на пальце — усиливает волю в каждом жесте"}
   ];
 
+  var UNSURE = "Не знаю — нужна консультация";
+  function range(from, to, step, suffix){
+    var out = [];
+    for(var v=from; v<=to+1e-9; v+=step){ out.push(String(Math.round(v*10)/10).replace(".",",")+(suffix||"")); }
+    return out;
+  }
+  var SIZES = {
+    bracelet:{label:"Обхват запястья", options:range(14,21,1," см")},
+    necklace:{label:"Длина", options:range(40,60,5," см").concat(["70 см"])},
+    earrings:{label:"Размер", options:["Пусеты (гвоздики)","Небольшие, до 2 см","Средние, 2–4 см","Длинные, от 4 см"]},
+    ring:{label:"Размер", options:range(15,22,0.5)}
+  };
+  JEWELRY.forEach(function(j){ SIZES[j.key].options.push(UNSURE); });
+
   var STONE_DOT_COLORS = {
     "Рубин":"#c9313f","Гранат":"#8a2332","Тигровый глаз":"#b9822f","Жемчуг":"#e7e2d6","Лунный камень":"#c7cbe0",
     "Розовый кварц":"#e3a9bd","Аметист":"#8f57c9","Топаз":"#e0a94a","Цитрин":"#d9b33d","Сапфир":"#2f5aa8",
@@ -511,8 +583,17 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
     dateError: document.getElementById("date-error"),
     jewelryGrid: document.getElementById("jewelry-grid"),
     genderGrid: document.getElementById("gender-grid"),
-    btnOrder: document.getElementById("btn-order")
+    sizeList: document.getElementById("size-list"),
+    inContact: document.getElementById("in-contact"),
+    btnOrder: document.getElementById("btn-order"),
+    btnEdit: document.getElementById("btn-edit"),
+    requestMissing: document.getElementById("request-missing"),
+    requestMissingList: document.getElementById("request-missing-list"),
+    requestSent: document.getElementById("request-sent")
   };
+
+  var sizeChoice = {};  /* jewelry key -> chosen size */
+  var orderText = "", orderSubject = "";
 
   var today = new Date().toISOString().split("T")[0];
   els.inDate.setAttribute("max", today);
@@ -547,9 +628,49 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
     btn.addEventListener("click", function(){
       var pressed = btn.getAttribute("aria-pressed") === "true";
       btn.setAttribute("aria-pressed", String(!pressed));
+      renderSizes();
     });
     els.jewelryGrid.appendChild(btn);
   });
+
+  function pressedJewelry(){
+    return Array.prototype.slice.call(els.jewelryGrid.querySelectorAll('[aria-pressed="true"]'))
+      .map(function(b){ return b.dataset.key; });
+  }
+
+  /* Показывает выбор размера для каждого отмеченного украшения. */
+  function renderSizes(){
+    var keys = pressedJewelry();
+    els.sizeList.innerHTML = "";
+    JEWELRY.forEach(function(j){
+      if(keys.indexOf(j.key) === -1) return;
+      var cfg = SIZES[j.key];
+      var row = document.createElement("div");
+      row.className = "size-row";
+      var id = "size-"+j.key;
+      var label = document.createElement("span");
+      label.innerHTML = '<label for="'+id+'">'+j.label+'</label>';
+      var sel = document.createElement("select");
+      sel.id = id;
+      sel.setAttribute("aria-label", cfg.label+": "+j.label);
+      var ph = document.createElement("option");
+      ph.value = ""; ph.textContent = cfg.label+"…";
+      sel.appendChild(ph);
+      cfg.options.forEach(function(o){
+        var opt = document.createElement("option");
+        opt.value = o; opt.textContent = o;
+        sel.appendChild(opt);
+      });
+      sel.value = sizeChoice[j.key] || "";
+      sel.addEventListener("change", function(){
+        sizeChoice[j.key] = sel.value;
+        row.classList.toggle("missing", !sel.value);
+      });
+      row.appendChild(label);
+      row.appendChild(sel);
+      els.sizeList.appendChild(row);
+    });
+  }
 
   function showScreen(name){
     [els.cover, els.form, els.result].forEach(function(s){ s.hidden = true; });
@@ -565,7 +686,27 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
       c.setAttribute("aria-checked","false");
     });
     els.dateError.hidden = true;
+    sizeChoice = {};
+    renderSizes();
     showScreen("cover");
+  });
+  els.btnEdit.addEventListener("click", function(){ showScreen("form"); });
+
+  function copyText(text){
+    try{
+      if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).catch(function(){}); return; }
+    }catch(e){}
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly",""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+    }catch(e){}
+  }
+  els.btnOrder.addEventListener("click", function(){
+    if(els.btnOrder.disabled) return;
+    copyText(orderText);
+    els.requestSent.hidden = false;
+    window.location.href = "mailto:"+SPECIALIST_EMAIL+"?subject="+encodeURIComponent(orderSubject)+"&body="+encodeURIComponent(orderText);
   });
 
   function stoneTag(name){
@@ -589,23 +730,56 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
     var name = els.inName.value.trim();
     var genderBtn = els.genderGrid.querySelector('[aria-pressed="true"]');
     var gender = genderBtn ? genderBtn.dataset.key : "";
-    var selected = Array.prototype.slice.call(els.jewelryGrid.querySelectorAll('[aria-pressed="true"]'))
-      .map(function(b){ return b.dataset.key; });
-    if(selected.length === 0){ selected = JEWELRY.map(function(j){return j.key;}); }
+    var chosen = pressedJewelry();
+    var selected = chosen.length ? chosen : JEWELRY.map(function(j){return j.key;});
 
-    var lp = calcLifePath(date);
+    var main = calcMainNumber(date);
     var zKey = calcZodiac(date);
-    renderResult(name, gender, date, lp, zKey, selected);
+    renderResult(name, gender, date, main, zKey, selected);
+    renderRequest(name, gender, els.inContact.value.trim(), chosen);
     showScreen("result");
+    window.scrollTo(0,0);
   });
+
+  /* Кнопка заявки активна, только когда заполнено всё. */
+  function renderRequest(name, gender, contact, chosen){
+    var missing = [];
+    if(!name) missing.push("имя");
+    if(!gender) missing.push("пол");
+    if(!chosen.length) missing.push("украшение");
+    chosen.forEach(function(k){
+      if(!sizeChoice[k]){
+        var j = JEWELRY.filter(function(x){return x.key===k;})[0];
+        missing.push("размер: "+j.label.toLowerCase());
+      }
+    });
+    if(!contact) missing.push("телефон или Telegram для связи");
+
+    els.requestMissingList.innerHTML = "";
+    missing.forEach(function(m){
+      var li = document.createElement("li"); li.textContent = m;
+      els.requestMissingList.appendChild(li);
+    });
+    var ready = missing.length === 0;
+    els.requestMissing.hidden = ready;
+    els.btnEdit.hidden = ready;
+    els.btnOrder.disabled = !ready;
+    els.requestSent.hidden = true;
+    els.sizeList.querySelectorAll(".size-row").forEach(function(r){
+      r.classList.toggle("missing", !r.querySelector("select").value);
+    });
+  }
 
   function formatBirthDate(dateStr){
     var parts = dateStr.split("-");
     return parts[2]+"."+parts[1]+"."+parts[0];
   }
 
-  function renderResult(name, gender, birthDate, lifePathNumber, zodiacKey, selectedKeys){
+  function renderResult(name, gender, birthDate, main, zodiacKey, selectedKeys){
+    var lifePathNumber = main.number;
     var profile = LIFE_PATH[lifePathNumber];
+    document.getElementById("gem-calc").innerHTML =
+      "Расчёт: " + main.steps.join(" → ").replace(/= (\d)$/, "= <b>$1</b>");
     var zodiac = ZODIAC[zodiacKey];
 
     document.getElementById("result-greeting").textContent = name ? name + ", вот ваши камни" : "Вот ваши камни";
@@ -648,18 +822,26 @@ form{display:flex;flex-direction:column;flex:1;gap:1.9rem;}
     });
 
     var selectedJewelry = JEWELRY.filter(function(j){ return selectedKeys.indexOf(j.key) !== -1; });
-    var orderLines = [];
+    var orderLines = ["Заявка на подбор украшения с камнем", ""];
     if(name) orderLines.push("Имя: "+name);
     if(gender) orderLines.push("Пол: "+GENDER_LABELS[gender]);
-    orderLines.push("Число жизненного пути: "+lifePathNumber+" ("+profile.title+")");
+    orderLines.push("Дата рождения: "+formatBirthDate(birthDate));
+    var contact = els.inContact.value.trim();
+    if(contact) orderLines.push("Связь: "+contact);
+    orderLines.push("");
+    orderLines.push("Главное число: "+lifePathNumber+" ("+profile.title+")");
+    orderLines.push("Расчёт: "+main.steps.join(" → "));
     orderLines.push("Рекомендованные камни: "+profile.stones.join(", "));
     orderLines.push("Знак зодиака: "+zodiac.name+" ("+zodiac.stones.join(", ")+")");
     orderLines.push("");
     orderLines.push("Хочу заказать:");
-    selectedJewelry.forEach(function(j){ orderLines.push("— "+j.label+": "+primaryStone); });
+    selectedJewelry.forEach(function(j){
+      var size = sizeChoice[j.key] ? ", "+SIZES[j.key].label.toLowerCase()+": "+sizeChoice[j.key] : "";
+      orderLines.push("— "+j.label+": "+primaryStone+size);
+    });
 
-    var subject = "Заказ камней"+(name ? " — "+name : "");
-    els.btnOrder.href = "mailto:?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(orderLines.join("\n"));
+    orderText = orderLines.join("\n");
+    orderSubject = "Заявка специалисту"+(name ? " — "+name : "");
   }
 
   /* ---------- ambient starfield ---------- */
